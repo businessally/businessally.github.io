@@ -1,12 +1,34 @@
-# The Nocturne Tramway — Scene Plan
+# Plan de Escenas 3D Parallax — Cassowary
 
-Shared craft anchor: miniature 1970s Hong Kong imagined as hand-painted gouache on layered handmade paper, cut and assembled into tactile theatrical dioramas; visible deckled paper edges, brush grain, warm tungsten pools against deep ink-blue night, saturated vermilion and jade accents, tiny neon glows painted rather than rendered as photography. No photorealism and no embedded typography.
+## Estilo Maestro (Craft Style Anchor)
+Ilustración táctil en gouache y acuarela tropical con estética de diorama en papel recortado, grano de papel visible, profundidad botánica multicapa, plumaje vibrante en azul cobalto, escarlata, esmeralda y oro, luz cálida entre la copa de los árboles frente a sombras profundas de selva, contornos expresivos a pincel y tinta, cero fotorrealismo.
 
-1. **Last Stop Before Midnight — wide establishing cover, p 0.00–0.25.** Cool indigo harbor street at night. Background: distant hillside tenements, hazy harbor, fine rain. Detached midground: old double-decker tram on gleaming tracks, warm windows and painted neon shop fronts, grounded across the lower third. Near plane: clipped banyan leaves and a tiny hanging lantern at outer edges. Cover headline sits in the calm upper-left sky and overlaps the tram roof edge just slightly. Transition: dolly zoom and cross-dissolve.
-2. **The City in a Window — intimate tram interior, p 0.25–0.50.** Amber cabin viewed through a wooden tram window, copy in a darker side pocket; outside city glimpsed as layered miniature. Background scene plate excludes the window frame and passengers. Mid plane: carved window/aperture shell with empty center. Near plane: seated conductor silhouette and brass ticket punch, firmly bottom anchored. Transition: aperture expands while scenes cross-dissolve.
-3. **A Hundred Small Suns — low-angle sign alley, p 0.50–0.75.** Plum-black lane with hand-painted vintage signboards, persimmon lantern light and paper-cut balconies; no legible sign copy. Background scene excludes a hero sign and tram stop. Mid plane: large freestanding layered neon sign and miniature ticket booth, grounded to the pavement. Near plane: awning edge / bamboo leaves framing one side. Transition: dolly zoom and cross-dissolve.
-4. **The Last Lantern Home — expansive closing miniature, p 0.75–1.00.** A quiet rain-washed tram terminus opens to a deep cobalt harbor dawn, blush-gold horizon; paper lanterns and folded-paper waves. Detached foreground: cropped tram silhouette and glowing lanterns rise from bottom and edge, allowing a clean upper-side copy pocket. Final action is a clear, tactile ticket reservation panel reached by CTA, separate from the artwork rather than rendered into it.
+## Capítulos (4 escenas scroll + modal de contacto)
 
-Interaction: fixed 16:9 overscanned scene stage over a tall chapter scroll spacer, per-plane scale and opposing translate3d based on normalized scroll progress; modest desktop pointer parallax disabled for coarse pointers / reduced motion. Four story chapters; navigation appears after leaving p=0. Every navigation item and ticket CTA jumps to the correct chapter/action. The accessible booking dialog reads real seats by date/time from the managed database and requires party size, guest name, email, and explicit data-use consent. The server validates and stores reservations with a private reference, duplicate-submission protection, and transactional capacity enforcement. The event dates, HKT schedule, max group size and capacity per departure live in `shared/event-config.json` for remix customization. Payment, confirmation-email delivery, and organizer/admin tools are not configured.
+1. **Capítulo 1 (Portada, `p = 0`, `align: left`) — Identidad Cassowary**
+   - **Escala y luz**: Plano general al amanecer tropical; niebla turquesa-esmeralda y luz dorada filtrándose por el dosel.
+   - **`z-scene` (fondo)**: Valle selvático profundo y cascada lejana, con zona izquierda despejada en sombra esmeralda oscura para el título.
+   - **`z-mid` (héroe separado)**: Casuario (*Southern Cassowary*) majestuoso en el suelo musgoso derecho (cuello azul cobalto, carúnculas rojas, casco oscuro), anclado abajo/derecha.
+   - **`z-near` (primer plano + Z-sandwich)**: Hojas de monstera, lianas colgantes y un guacamayo escarlata en la esquina superior derecha + helechos inferiores izquierdos que se superponen 10–25% sobre los trazos inferiores del título `Cassowary`.
+   - **Transición**: Dolly zoom continuo (`1.0 → 1.50`) + fundido suave cruzado hacia el Capítulo 2.
 
-Responsive direction: desktop immersive fixed-stage parallax; below 768 px use a crisp editorial vertical flow with no horizontal clip. Accessibility: semantic controls, keyboard operation, clear vermilion focus treatment, dialog focus handling, prefers-reduced-motion and QA query parameters ?p=, ?screenshot=1 and ?reducedMotion=1.
+2. **Capítulo 2 (`align: right`) — Webs Corporativas & 3D**
+   - **Escala y luz**: Plano medio a través de un arco natural de lianas y palmas; rayos de sol cálidos atravesando la bruma turquesa.
+   - **`z-scene`**: Cañón selvático luminoso con río turquesa en el centro-izquierda y sombra esmeralda calma a la derecha para el texto.
+   - **`z-mid` (héroe separado)**: Pareja de tucanes de pico naranja-oro posados sobre una rama retorcida con heliconias rojas, anclados abajo/izquierda.
+   - **`z-near` (apertura zoom-through)**: Marco orgánico de palmas y lianas en los bordes izquierdo, superior izquierdo e inferior izquierdo que se abre hacia fuera al hacer scroll.
+   - **Transición**: Apertura de follaje (`scale 1.0 → 1.55`) + disolvencia suave.
+
+3. **Capítulo 3 (`align: left`) — Automatización & Tiendas Online**
+   - **Escala y luz**: Luz diurna tropical nítida con reflejos dorados y ámbar sobre hojas gigantes de platanero y orquídeas.
+   - **`z-scene`**: Terrazas de selva bañadas en luz ámbar dorada a la derecha y espacio calmo en sombra verde profunda a la izquierda para el texto.
+   - **`z-mid` (héroe separado)**: Quetzal / ave del paraíso esmeralda y carmesí en pleno vuelo con largas plumas caudales a la derecha, sobre orquídeas luminosas.
+   - **`z-near`**: Hojas de filodendro y flores ave del paraíso en los bordes derecho e inferior derecho.
+   - **Transición**: Dolly zoom + disolvencia suave hacia el nocturno tropical.
+
+4. **Capítulo 4 (`align: right`) — Agentes de IA & Agentes Telefónicos**
+   - **Escala y luz**: Final nocturno bioluminiscente; cielo índigo profundo, luciérnagas doradas y flora luminosa en coral y turquesa.
+   - **`z-scene`**: Claro nocturno de selva bajo cielo estrellado índigo, con zona derecha despejada en azul noche para el texto y CTA.
+   - **`z-mid` (héroe separado)**: Casuario bajo luz bioluminiscente junto a un colibrí iridiscente y mariposas morpho azules sobre flores nocturnas a la izquierda.
+   - **`z-near`**: Helechos nocturnos con motas de luz dorada en los bordes izquierdo e inferior izquierdo.
+   - **Acción final**: Botón `Iniciar proyecto` que abre `<dialog>` de contacto con estética nocturna tropical (sin imágenes adicionales).

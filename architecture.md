@@ -1,41 +1,25 @@
-# Architecture & Design — The Nocturne Tramway
+# Architecture & Design — Cassowary Agencia Digital
 
 ## Product architecture
-A full-stack Vite + React + TypeScript Webdev application. Express serves the Vite middleware in development and the built frontend plus booking API in production. Express exposes `/api/health`, `/api/availability`, `/api/bookings/challenge`, and public `POST /api/bookings`; attendee details never appear in public reads.
+Aplicación web Vite + React + TypeScript servida por Express en el puerto 3000 (`dist/` en producción, middleware Vite en desarrollo). Mantiene `/api/health` y añade `/api/contact` en modo seguro para recibir solicitudes del modal de proyecto sin exponer datos.
 
-The managed MySQL database stores departure schedules (`event_slots`), reservations (`reservations`), and single-use anti-abuse challenge IDs (`used_booking_challenges`). `shared/event-config.json` is the single editable source for `bookingMode` (`"preview"` or `"live"`), schedule, timezone, hold duration, active seat quota, burst rate limits, and per-departure capacity. Startup performs additive schema migrations (`001_reservations`, `002_reservation_holds_and_quotas`) plus idempotent slot seeding without altering existing reservation rows.
-
-In `"preview"` mode (default for Marketplace templates), `GET /api/availability` serves clean configured seat counts from `event_slots`, and `POST /api/bookings` validates all inputs with burst rate limiting and returns a `DEMO-…` preview reference without writing to `reservations`. In `"live"` mode, `POST /api/bookings` enforces bounded per-client IP burst throttling (using `trust proxy: 1` and a server-salted `client_hash`), verifies and atomically consumes a single-use HMAC-signed SHA-256 challenge, locks the departure and active reservation rows in an InnoDB transaction, atomically expires timed-out `pending_hold` rows, enforces per-client and per-email active seat quotas across the event, preserves retry idempotency, and stores a time-limited `pending_hold` reservation (`expires_at`) with a private `NT-…` reference.
-
-Art assets are authored with Nano Banana 3, staged outside the project, converted to optimized WebP and hosted from managed public storage. The app references those stable storage paths.
+Las ilustraciones de los 4 capítulos (12 capas: `z-scene` opaco + `z-mid` y `z-near` con transparencia alfa nativa) se generan con Nano Banana 3 (`16:9` 2K), se limpian en sus dimensiones nativas 2K (eliminación de motas alfa y bleed RGB de bordes), se codifican en WebP y se alojan en `/manus-storage/public/`.
 
 ## Design direction
-The user specified the style: tactile 1970s Hong Kong gouache miniature and paper-cut diorama. No alternate directions are proposed.
+- **Design Movement:** Diorama tropical en gouache y papel recortado traducido a cine web interactivo 2.5D/3D.
+- **Core Principles:** (1) profundidad constante en 3 planos con dolly-zoom y parallax de puntero; (2) aves tropicales vivas con movimiento sutil y fluido; (3) estética selvática ininterrumpida de principio a fin; (4) texto mínimo y de alto contraste sobre bolsillos de sombra natural.
+- **Color Philosophy:** Esmeralda nocturno (`#081816`) y azul selva profundo (`#0c2120`) como base; azul cobalto casuario (`#1d63dc`), coral guacamayo (`#f05a42`) y oro sol (`#f2b949`) como acentos vibrantes; crema cálido (`#fbf3e4`) para tipografía legible.
+- **Layout Paradigm:** Escenario fijo `position: fixed; inset: 0` con contenedor `16:9` overscan sobre un rail de scroll de `400svh`, sin secciones externas ni tarjetas genéricas.
+- **Signature Elements:** Cresta de casuario geométrica en la marca, aves tropicales SVG animadas en vuelo entre capas y línea de progreso selvática.
+- **Interaction Philosophy:** El scroll impulsa el viaje por la selva; el puntero separa los planos en estéreo; las aves animadas aportan vida continua.
+- **Animation:** Dolly-zoom por capítulo (`far: 1.06→1.14`, `mid: 1.0→1.24`, `near: 1.0→1.50`), parallax opuesto al puntero, vuelo suave de aves en SVG/CSS, y respeto estricto a `prefers-reduced-motion` y `?screenshot=1`.
+- **Typography System:** `Cormorant Garamond` para titulares expresivos y `DM Sans` para microcopy e interfaz.
+- **Brand Essence:** Agencia digital que transforma negocios con webs 3D, automatización e IA desde una estética tropical inolvidable.
+- **Brand Voice:** Directa, evocadora y concisa. Ejemplos: "Profundidad que cautiva." "Inteligencia que responde."
+- **Wordmark & Logo:** Logotipo tipográfico `CASSOWARY` acompañado de un emblema SVG minimalista de cresta de casuario en cobalto y oro.
+- **Signature Brand Color:** Azul Casuario (`#1d63dc`) y Coral Trópico (`#f05a42`).
 
-- **Design Movement:** Hong Kong retro-modern illustration translated into a miniature paper theatre; editorial web-cinema pacing.
-- **Core Principles:** (1) layered, cut-paper depth rather than flat decoration; (2) human-scale neighborhood details; (3) warm pockets of neon in an ink-blue night; (4) calm legibility over spectacle.
-- **Color Philosophy:** Ink / harbor blue establishes the nocturnal world, vermilion and persimmon signal tram and wayfinding, jade cools the shadows, and warm paper cream carries readable copy and ticket actions.
-- **Layout Paradigm:** One full-screen cinematic stage floats above a long narrative scroll rail. Chapter copy occupies scene-specific negative space; date selection is a clearly separated, tactile ticket counter rather than a generic grid of cards.
-- **Signature Elements:** Layered scalloped paper edges, a tiny golden route-dot, and a fine tram-line divider motif.
-- **Interaction Philosophy:** Scroll as a slow ride through the city. Depth planes move at distinct scales; controls remain predictable, low-friction and keyboard accessible.
-- **Animation:** Dolly zoom from far to near planes, modest opposing pointer parallax on desktop, smooth cross-dissolves rather than hard clipped scene wipes, and reduced-motion fallback.
-- **Typography System:** Cormorant Garamond for expressive exhibit headlines; DM Sans for crisp utility copy and booking controls. Use available CSS fallbacks and responsive clamp sizing.
-- **Brand Essence:** A midnight ride through painted memories of Hong Kong, for curious night wanderers; intimate, luminous, handmade.
-- **Brand Voice:** Observant, lyrical, concrete. Examples: “Follow the last warm window.” “Choose a night; we’ll keep the seat by the window.”
-- **Wordmark & Logo:** Letter-spaced serif wordmark beside a simple double-line tram route mark with one glowing stop dot; implement as type and CSS/SVG icon, not generated lettering.
-- **Signature Brand Color:** Tram vermilion (#D85B3F).
-
-## Runtime structure
-- `src/main.tsx`, `src/App.tsx`, `src/styles.css`
-- `shared/event-config.json` defines `bookingMode`, hold duration, quotas, rate limits, schedule, timezone, per-departure seats, and party-size limit
-- `server/index.mjs` runs the Express API and Vite middleware or production static frontend
-- `server/database.mjs` owns the managed MySQL pool, additive schema migrations, and repeatable event-slot seeding
-- `server/migrate.mjs` runs one-shot database setup
-- `Dockerfile` builds and serves the production server
-- `public/manus-routes.json` lists `/`
-- `public/` contains the project icon and root route manifest; chapter layers use managed public storage
-- Vite / server listens on configured port 3000 (or the production `PORT`)
-
-Parallax stage: fixed viewport element and 16:9 shared layer stack, four normalized scroll chapters, scene opacity from smooth crossfade, per-plane transform composed from scroll progress and optional pointer offset. Layer transforms are computed reversibly from p. Mobile uses semantic chapter illustrations and natural document flow.
-
-Reservation UI: native `<dialog>` with date selection, seat counts, time radios, party size, guest name/email, explicit data-use consent, preview-mode notice or live verification challenge, quota/rate-limit/expiry error display, and confirmation reference. No payment, email confirmation, or organizer dashboard is configured; a remix owner must switch `bookingMode` to `"live"` and add operational details and privacy/retention terms before inviting real guests.
+## Scroll Scenes & Files
+- `src/App.tsx`: Escenario parallax de 4 capítulos (`cassowary-hero`, `webs-3d`, `automatizacion`, `agentes-ia`), capa de aves tropicales animadas (`TropicalBirdsOverlay`), cabecera transparente y `<dialog>` de contacto.
+- `src/styles.css`: Sistema tipográfico, tokens tropicales, animaciones de aves y follaje, responsive móvil y `prefers-reduced-motion`.
+- `server/index.mjs`: Servidor Express con `/api/health` y `/api/contact`.

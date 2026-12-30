@@ -1,145 +1,226 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import eventConfig from '../shared/event-config.json';
 
 type Depth = 'far' | 'mid' | 'near';
+
 type Chapter = {
   id: string;
-  title: string;
+  navLabel: string;
   kicker: string;
+  title: string;
   copy: string;
   far: string;
   mid: string;
-  near: string;
   align: 'left' | 'right';
-};
-type ExhibitDate = {
-  iso: string;
-  weekday: string;
-  day: string;
-  label: string;
-  note: string;
-};
-type AvailableSlot = { date: string; time: string; capacity: number; remaining: number };
-type BookingMode = 'preview' | 'live';
-type BookingChallenge = {
-  bookingMode: BookingMode;
-  challengeId: string;
-  salt: string;
-  difficulty: number;
-  expiresAtMs: number;
-  signature: string;
-};
-type BookingConfirmation = {
-  date: ExhibitDate;
-  time: string;
-  party: number;
-  reference: string;
-  previewOnly: boolean;
-  expiresAt: string | null;
+  nearVariant: 'cover' | 'arch' | 'right-fronds' | 'nocturne';
+  accent: string;
 };
 
 const chapters: Chapter[] = [
   {
-    id: 'last-stop',
-    title: 'The Nocturne\nTramway',
-    kicker: 'A midnight exhibition · Hong Kong, 1970s',
-    copy: 'Take the long way home through a city that glows after dark. One little tram, a thousand lit windows, and nowhere else to be.',
-    far: '/manus-storage/public/s1-scene_8b7c51e6.webp',
-    mid: '/manus-storage/public/s1-mid_6a56454a.webp',
-    near: '/manus-storage/public/s1-near_b69cc4c1.webp',
+    id: 'cassowary-hero',
+    navLabel: 'Inicio',
+    kicker: 'Agencia Digital · Selva & Código',
+    title: 'Cassowary\nDigital',
+    copy: 'Webs 3D, automatización e IA desde el trópico.',
+    far: '/manus-storage/public/s1-scene_658dde69.webp',
+    mid: '/manus-storage/public/s1-mid_cc6de856.webp',
     align: 'left',
+    nearVariant: 'cover',
+    accent: '#1d63dc',
   },
   {
-    id: 'city-in-window',
-    title: 'A city in\na window',
-    kicker: 'Chapter 02 · A little closer',
-    copy: 'The brass bell rings once. Through the carved wooden frame, balconies stack like storybooks and the night takes its seat beside you.',
-    far: '/manus-storage/public/s2-scene_cd124c17.webp',
-    mid: '/manus-storage/public/s2-mid_64f70176.webp',
-    near: '/manus-storage/public/s2-near_dfffada8.webp',
+    id: 'webs-3d',
+    navLabel: 'Webs 3D',
+    kicker: '02 · Webs Corporativas & 3D',
+    title: 'Profundidad\nque cautiva',
+    copy: 'Creamos páginas web 3D para empresas que convierten cada visita en una experiencia viva.',
+    far: '/manus-storage/public/s2-scene_188c7ffa.webp',
+    mid: '/manus-storage/public/s2-mid_f9826104.webp',
     align: 'right',
+    nearVariant: 'arch',
+    accent: '#f2b949',
   },
   {
-    id: 'small-suns',
-    title: 'A hundred\nsmall suns',
-    kicker: 'Chapter 03 · The sign makers',
-    copy: 'Hand-painted letters once made every lane a constellation. Here, each sign is a tiny stage — still warm with someone’s story.',
-    far: '/manus-storage/public/s3-scene_b4d292f3.webp',
-    mid: '/manus-storage/public/s3-mid_1e1c3a66.webp',
-    near: '/manus-storage/public/s3-near_be5fa6b2.webp',
+    id: 'automatizacion',
+    navLabel: 'Flujos & Tiendas',
+    kicker: '03 · Automatización & E-Commerce',
+    title: 'Flujos\nsin fricción',
+    copy: 'Automatizamos procesos empresariales y lanzamos tiendas online rápidas que escalan contigo.',
+    far: '/manus-storage/public/s3-scene_bd14f482.webp',
+    mid: '/manus-storage/public/s3-mid_9f1575bb.webp',
     align: 'left',
+    nearVariant: 'right-fronds',
+    accent: '#f05a42',
   },
   {
-    id: 'last-lantern',
-    title: 'When the line\ngoes quiet',
-    kicker: 'Chapter 04 · The last lantern home',
-    copy: 'At the final stop, the harbor turns to paper and the sky softens at its edges. Keep one glowing window for the walk back.',
-    far: '/manus-storage/public/s4-scene_4e45074c.webp',
-    mid: '/manus-storage/public/s4-mid_028fa214.webp',
-    near: '/manus-storage/public/s4-near_ab3ef6a9.webp',
+    id: 'agentes-ia',
+    navLabel: 'Agentes IA',
+    kicker: '04 · Agentes de IA & Voz',
+    title: 'Inteligencia\nque responde',
+    copy: 'Agentes de IA y asistentes telefónicos 24/7 integrados en tu negocio.',
+    far: '/manus-storage/public/s4-scene_597d96ae.webp',
+    mid: '/manus-storage/public/s4-mid_ffe42869.webp',
     align: 'right',
+    nearVariant: 'nocturne',
+    accent: '#2fd6b5',
   },
 ];
 
-const dates: ExhibitDate[] = eventConfig.dates;
-const times = eventConfig.times;
+const SERVICES = [
+  'Web Corporativa / 3D Parallax',
+  'Automatización de Flujos de Trabajo',
+  'Tienda Online / E-Commerce',
+  'Agente de IA / Agente Telefónico',
+];
+
 const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 const smoothstep = (edge0: number, edge1: number, x: number) => {
   const t = clamp((x - edge0) / (edge1 - edge0));
   return t * t * (3 - 2 * t);
 };
 
-function hasLeadingZeroBits(bytes: Uint8Array, bits: number) {
-  const fullBytes = Math.floor(bits / 8);
-  const remainder = bits % 8;
-  for (let i = 0; i < fullBytes; i += 1) {
-    if (bytes[i] !== 0) return false;
-  }
-  if (remainder === 0) return true;
-  const mask = (0xff << (8 - remainder)) & 0xff;
-  return (bytes[fullBytes] & mask) === 0;
-}
-
-async function solveBookingChallenge(challenge: BookingChallenge) {
-  if (!window.crypto?.subtle) {
-    throw new Error('Secure browser verification is required to complete a live reservation.');
-  }
-  const encoder = new TextEncoder();
-  for (let attempt = 0; attempt < 250_000; attempt += 1) {
-    const nonce = attempt.toString(36);
-    const digest = await window.crypto.subtle.digest(
-      'SHA-256',
-      encoder.encode(`${challenge.challengeId}:${challenge.salt}:${nonce}`),
-    );
-    if (hasLeadingZeroBits(new Uint8Array(digest), challenge.difficulty)) {
-      return { ...challenge, nonce };
-    }
-  }
-  throw new Error('Verification timed out. Please try submitting again.');
-}
-
-function formatHoldExpiry(iso: string | null) {
-  if (!iso) return null;
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return new Intl.DateTimeFormat('en-HK', {
-    timeZone: eventConfig.timezone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(parsed);
-}
-
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
   return diagonal ? (
-    <svg aria-hidden="true" viewBox="0 0 18 18" fill="none"><path d="M4 14 14 4M5 4h9v9" stroke="currentColor" strokeWidth="1.4" /></svg>
+    <svg aria-hidden="true" viewBox="0 0 18 18" fill="none">
+      <path d="M4 14 14 4M5 4h9v9" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
   ) : (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M3 10h13m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="1.4" /></svg>
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+      <path d="M3 10h13m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
   );
 }
 
-function RouteMark() {
-  return <span className="route-mark" aria-hidden="true"><i /><i /><i /></span>;
+function CassowaryMark() {
+  return (
+    <svg className="cassowary-mark" viewBox="0 0 36 36" aria-hidden="true">
+      <path d="M12 31 C11 23 14 16 19 12 C21 6 17 3 13 5 C17 7 17 10 15 13 C10 17 8 24 9 31 Z" fill="#1d63dc" />
+      <path d="M18 12 C21 7 26 6 27 11 C24 13 21 13 19 15 Z" fill="#f2b949" />
+      <path d="M16 20 C16 24 14 27 15 30 C17 27 18 24 18 20 Z" fill="#f05a42" />
+      <circle cx="22" cy="14" r="1.4" fill="#fbf3e4" />
+    </svg>
+  );
+}
+
+function NearFoliage({ variant }: { variant: Chapter['nearVariant'] }) {
+  if (variant === 'cover') {
+    return (
+      <svg className="near-svg near-cover" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="leafDark" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#0a2822" />
+            <stop offset="100%" stopColor="#04120f" />
+          </linearGradient>
+          <linearGradient id="leafEmerald" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stopColor="#0e3b2e" />
+            <stop offset="100%" stopColor="#1b5e43" />
+          </linearGradient>
+        </defs>
+        {/* Bottom-left monstera & fern fronds that overlap the lower-left cover title for real Z-sandwich */}
+        <g className="sway-slow">
+          <path d="M-40 940 C20 740 120 620 280 545 C255 615 215 670 165 715 C235 680 305 675 355 695 C270 740 200 795 160 855 C235 815 305 810 385 835 C295 885 210 925 140 945 Z" fill="url(#leafDark)" opacity="0.94" />
+          <path d="M-20 920 C60 810 155 745 265 715 C215 765 180 815 155 865 C225 835 280 835 335 860 C255 895 185 925 120 945 Z" fill="url(#leafEmerald)" opacity="0.88" />
+        </g>
+        {/* Top-right hanging lianas & palm tips */}
+        <g className="sway-alt">
+          <path d="M1260 -20 C1340 85 1435 160 1640 215 L1640 -20 Z" fill="url(#leafDark)" opacity="0.9" />
+          <path d="M1380 -10 C1370 120 1395 220 1445 295" stroke="#184e3b" strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M1480 -10 C1465 95 1485 190 1520 265" stroke="#11382b" strokeWidth="4" fill="none" strokeLinecap="round" />
+        </g>
+      </svg>
+    );
+  }
+  if (variant === 'arch') {
+    return (
+      <svg className="near-svg near-arch" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="archGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#071f1b" />
+            <stop offset="100%" stopColor="#0e3a2f" />
+          </linearGradient>
+        </defs>
+        <g className="sway-slow">
+          <path d="M-40 -20 L420 -20 C310 90 210 175 150 280 C215 245 275 235 320 250 C215 315 145 415 120 540 C175 495 230 480 280 495 C185 570 135 675 145 795 C200 745 255 735 310 760 C225 815 180 870 165 925 L-40 925 Z" fill="url(#archGrad)" opacity="0.9" />
+        </g>
+      </svg>
+    );
+  }
+  if (variant === 'right-fronds') {
+    return (
+      <svg className="near-svg near-right" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+        <g className="sway-alt">
+          <path d="M1640 930 L1220 930 C1285 830 1355 765 1435 725 C1365 730 1305 745 1255 775 C1315 675 1395 605 1485 570 C1410 570 1345 585 1295 615 C1365 505 1465 425 1640 375 Z" fill="#09271f" opacity="0.92" />
+          <path d="M1620 -20 L1320 -20 C1395 65 1475 135 1620 190 Z" fill="#0d3528" opacity="0.86" />
+        </g>
+      </svg>
+    );
+  }
+  return (
+    <svg className="near-svg near-nocturne" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+      <g className="sway-slow">
+        <path d="M-30 930 L340 930 C275 830 215 765 145 720 C210 725 265 745 315 775 C265 675 190 605 105 565 C175 565 235 585 280 615 C220 515 135 450 -30 410 Z" fill="#05101b" opacity="0.92" />
+        <path d="M-20 -20 L260 -20 C190 65 110 130 -20 185 Z" fill="#081726" opacity="0.88" />
+      </g>
+    </svg>
+  );
+}
+
+function TropicalBirdsOverlay({ activeChapter }: { activeChapter: number }) {
+  return (
+    <div className="living-birds" aria-hidden="true">
+      {/* Scarlet & Gold Macaw gliding across the canopy */}
+      <svg className="bird-actor bird-macaw" viewBox="0 0 140 90">
+        <g className="wing-flap">
+          <path d="M62 42 C42 12 18 6 6 20 C24 28 38 38 54 46 Z" fill="#f05a42" />
+          <path d="M56 44 C40 22 24 20 14 28 C28 33 42 40 52 46 Z" fill="#f2b949" />
+        </g>
+        <path d="M52 46 C68 38 88 38 102 45 C88 52 72 54 56 50 Z" fill="#d93b2b" />
+        <path d="M54 48 L10 68 L22 72 L58 51 Z" fill="#1d63dc" />
+        <path d="M98 42 C108 40 116 44 114 52 C108 50 104 49 100 50 Z" fill="#fbf3e4" />
+        <path d="M111 44 C118 45 121 50 117 55 C113 52 111 49 111 44 Z" fill="#23282e" />
+        <circle cx="105" cy="45" r="1.4" fill="#101818" />
+      </svg>
+
+      {/* Iridescent Hummingbird hovering & darting */}
+      <svg className={`bird-actor bird-hummingbird ${activeChapter >= 2 ? 'is-luminous' : ''}`} viewBox="0 0 90 70">
+        <g className="wing-flutter">
+          <path d="M40 34 C28 10 12 8 6 18 C18 25 28 30 37 36 Z" fill="#2fd6b5" opacity="0.88" />
+          <path d="M44 33 C36 14 24 12 18 20 C27 26 35 30 41 35 Z" fill="#1d63dc" opacity="0.85" />
+        </g>
+        <path d="M36 37 C46 31 58 32 64 38 C56 44 46 45 38 41 Z" fill="#169873" />
+        <path d="M37 39 L16 52 L24 54 L41 41 Z" fill="#0d5247" />
+        <path d="M63 36 L82 32 L64 39 Z" fill="#f2b949" />
+        <circle cx="58" cy="36" r="1.2" fill="#fbf3e4" />
+      </svg>
+
+      {/* Blue Morpho Butterflies */}
+      <svg className="bird-actor bird-morpho-1" viewBox="0 0 60 50">
+        <g className="butterfly-wings">
+          <path d="M30 26 C18 6 4 8 6 22 C10 30 22 30 30 27 Z" fill="#1d63dc" />
+          <path d="M30 26 C42 6 56 8 54 22 C50 30 38 30 30 27 Z" fill="#3b8cff" />
+          <path d="M30 27 C20 28 10 36 16 42 C22 44 28 36 30 28 Z" fill="#184fb8" />
+          <path d="M30 27 C40 28 50 36 44 42 C38 44 32 36 30 28 Z" fill="#2673eb" />
+        </g>
+        <line x1="30" y1="18" x2="30" y2="36" stroke="#081816" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+
+      <svg className="bird-actor bird-morpho-2" viewBox="0 0 60 50">
+        <g className="butterfly-wings">
+          <path d="M30 26 C18 6 4 8 6 22 C10 30 22 30 30 27 Z" fill="#2fd6b5" />
+          <path d="M30 26 C42 6 56 8 54 22 C50 30 38 30 30 27 Z" fill="#5ce8cc" />
+        </g>
+        <line x1="30" y1="18" x2="30" y2="35" stroke="#081816" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+
+      {/* Tropical Canopy Fireflies / Golden Pollen */}
+      <span className="firefly f1" />
+      <span className="firefly f2" />
+      <span className="firefly f3" />
+      <span className="firefly f4" />
+      <span className="firefly f5" />
+      <span className="firefly f6" />
+    </div>
+  );
 }
 
 export default function App() {
@@ -147,24 +228,17 @@ export default function App() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [progress, setProgress] = useState(0);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
-  const [selectedDate, setSelectedDate] = useState(dates[0]);
-  const [selectedTime, setSelectedTime] = useState(times[1]);
-  const [partySize, setPartySize] = useState(2);
-  const [bookingComplete, setBookingComplete] = useState(false);
-  const [booking, setBooking] = useState<BookingConfirmation | null>(null);
-  const [bookingMode, setBookingMode] = useState<BookingMode>(eventConfig.bookingMode === 'live' ? 'live' : 'preview');
-  const [holdMinutes, setHoldMinutes] = useState(eventConfig.holdDurationMinutes ?? 15);
-  const [availableSlots, setAvailableSlots] = useState<AvailableSlot[]>([]);
-  const [availabilityLoading, setAvailabilityLoading] = useState(true);
-  const [availabilityError, setAvailabilityError] = useState(false);
-  const [bookingName, setBookingName] = useState('');
-  const [bookingEmail, setBookingEmail] = useState('');
-  const [privacyConsent, setPrivacyConsent] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [bookingError, setBookingError] = useState('');
   const [reducedMotion, setReducedMotion] = useState(false);
   const [coverReady, setCoverReady] = useState(false);
-  const idempotencyKey = useRef<string | null>(null);
+
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactService, setContactService] = useState(SERVICES[0]);
+  const [contactMessage, setContactMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [contactError, setContactError] = useState('');
+  const [contactRef, setContactRef] = useState<string | null>(null);
+
   const forcedProgress = useRef<number | null>(null);
   const screenshotMode = useRef(false);
 
@@ -184,34 +258,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      setAvailabilityLoading(true);
-      try {
-        const response = await fetch('/api/availability', { cache: 'no-store' });
-        if (!response.ok) throw new Error('availability_unavailable');
-        const result = await response.json() as {
-          slots: AvailableSlot[];
-          bookingMode?: BookingMode;
-          holdDurationMinutes?: number;
-        };
-        if (active) {
-          setAvailableSlots(result.slots);
-          if (result.bookingMode === 'live' || result.bookingMode === 'preview') setBookingMode(result.bookingMode);
-          if (typeof result.holdDurationMinutes === 'number') setHoldMinutes(result.holdDurationMinutes);
-          setAvailabilityError(false);
-        }
-      } catch {
-        if (active) setAvailabilityError(true);
-      } finally {
-        if (active) setAvailabilityLoading(false);
-      }
-    };
-    void load();
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
     const images = Array.from(document.querySelectorAll<HTMLImageElement>('.parallax-scene.is-cover img'));
     let active = true;
     const finish = () => { if (active) setCoverReady(true); };
@@ -223,7 +269,7 @@ export default function App() {
       image.addEventListener('error', finish);
     });
     check();
-    const timeout = window.setTimeout(finish, 6000);
+    const timeout = window.setTimeout(finish, 4500);
     return () => {
       active = false;
       window.clearTimeout(timeout);
@@ -240,8 +286,8 @@ export default function App() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const story = storyRef.current;
-        const maxStoryScroll = story?.offsetHeight ?? window.innerHeight * chapters.length;
-        const next = forcedProgress.current ?? clamp(window.scrollY / Math.max(1, maxStoryScroll));
+        const maxScroll = Math.max(1, (story?.offsetHeight ?? window.innerHeight * chapters.length) - window.innerHeight);
+        const next = forcedProgress.current ?? clamp(window.scrollY / maxScroll);
         setProgress(next);
       });
     };
@@ -267,314 +313,415 @@ export default function App() {
     return () => window.removeEventListener('pointermove', onMove);
   }, [reducedMotion]);
 
-  const openBooking = (date = selectedDate) => {
-    setSelectedDate(date);
-    setBookingComplete(false);
-    setBookingError('');
-    setPrivacyConsent(false);
-    const currentTimeAvailable = availableSlots.some((slot) => slot.date === date.iso && slot.time === selectedTime && slot.remaining > 0);
-    if (!currentTimeAvailable) {
-      const nextSlot = availableSlots.find((slot) => slot.date === date.iso && slot.remaining > 0);
-      if (nextSlot) setSelectedTime(nextSlot.time);
-    }
-    dialogRef.current?.showModal();
-  };
-  const jumpToDates = () => document.getElementById('dates')?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
   const jumpToChapter = (index: number) => {
     const track = storyRef.current;
     if (!track) return;
-    const destination = track.offsetTop + track.offsetHeight * (index / chapters.length);
-    window.scrollTo({ top: destination, behavior: reducedMotion ? 'instant' : 'smooth' });
+    const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+    const targetProgress = index === 0 ? 0 : Math.min(1, (index + 0.12) / chapters.length);
+    window.scrollTo({
+      top: maxScroll * targetProgress,
+      behavior: reducedMotion ? 'instant' : 'smooth',
+    });
   };
-  const confirmBooking = (event: FormEvent<HTMLFormElement>) => {
+
+  const openContact = () => {
+    setContactError('');
+    setContactRef(null);
+    dialogRef.current?.showModal();
+  };
+
+  const submitContact = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitting) return;
     setSubmitting(true);
-    setBookingError('');
-    idempotencyKey.current ??= crypto.randomUUID();
+    setContactError('');
     void (async () => {
-      let solvedChallenge: (BookingChallenge & { nonce: string }) | undefined;
-      if (bookingMode === 'live') {
-        const challengeResponse = await fetch('/api/bookings/challenge', { cache: 'no-store' });
-        const challengePayload = await challengeResponse.json().catch(() => ({})) as Partial<BookingChallenge> & { error?: string; message?: string };
-        if (!challengeResponse.ok || !challengePayload.challengeId) {
-          throw new Error(challengePayload.message ?? 'We could not verify this request right now. Please try again shortly.');
-        }
-        solvedChallenge = await solveBookingChallenge(challengePayload as BookingChallenge);
-      }
-
-      const response = await fetch('/api/bookings', {
+      const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          fullName: bookingName,
-          email: bookingEmail,
-          date: selectedDate.iso,
-          time: selectedTime,
-          partySize,
-          consent: privacyConsent,
-          idempotencyKey: idempotencyKey.current,
-          challenge: solvedChallenge,
+          name: contactName,
+          email: contactEmail,
+          service: contactService,
+          message: contactMessage,
         }),
       });
-      const result = await response.json().catch(() => ({})) as {
-        booking?: { reference: string; expiresAt?: string | null };
-        previewOnly?: boolean;
-        error?: string;
+      const payload = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        reference?: string;
         message?: string;
       };
-      if (!response.ok || !result.booking) {
-        if (result.error === 'hold_expired' || result.error === 'idempotency_conflict' || result.error === 'challenge_expired') {
-          idempotencyKey.current = null;
-        }
-        throw new Error(result.message ?? result.error ?? 'We could not save your reservation. Please try again.');
+      if (!response.ok || !payload.ok || !payload.reference) {
+        throw new Error(payload.message ?? 'No pudimos enviar tu solicitud. Inténtalo de nuevo.');
       }
-      setBooking({
-        date: selectedDate,
-        time: selectedTime,
-        party: partySize,
-        reference: result.booking.reference,
-        previewOnly: Boolean(result.previewOnly),
-        expiresAt: result.booking.expiresAt ?? null,
-      });
-      idempotencyKey.current = null;
-      setBookingComplete(true);
-      if (!result.previewOnly) {
-        void fetch('/api/availability', { cache: 'no-store' }).then((availability) => availability.ok ? availability.json() as Promise<{ slots: AvailableSlot[] }> : null).then((availability) => {
-          if (availability) setAvailableSlots(availability.slots);
-        }).catch(() => undefined);
-      }
-    })().catch((error: unknown) => {
-      setBookingError(error instanceof Error ? error.message : 'We could not save your reservation. Please try again.');
-    }).finally(() => setSubmitting(false));
+      setContactRef(payload.reference);
+    })()
+      .catch((error: unknown) => {
+        setContactError(error instanceof Error ? error.message : 'Error al enviar la solicitud.');
+      })
+      .finally(() => setSubmitting(false));
   };
 
-  const remainingOnDate = (date: ExhibitDate) => availableSlots
-    .filter((slot) => slot.date === date.iso)
-    .reduce((sum, slot) => sum + slot.remaining, 0);
-  const slotRemaining = (date: string, time: string) => availableSlots
-    .find((slot) => slot.date === date && slot.time === time)?.remaining ?? null;
-
-  const stageOpacity = 1 - smoothstep(window.innerHeight * (chapters.length - 0.3), window.innerHeight * (chapters.length + 0.12), window.scrollY);
+  const activeChapterIndex = Math.min(chapters.length - 1, Math.floor(progress * chapters.length));
 
   const planeStyle = (depth: Depth, index: number): CSSProperties => {
     const local = clamp((progress - index / chapters.length) * chapters.length);
-    const scale = depth === 'far' ? 1.06 + local * 0.08 : depth === 'mid' ? 1 + local * 0.23 : 1 + local * 0.5;
-    const spread = depth === 'far' ? 0.5 : depth === 'mid' ? 1.25 : 3.15;
-    const drift = depth === 'far' ? -0.7 : depth === 'mid' ? 1.15 : 2.35;
+    const scale =
+      depth === 'far'
+        ? 1.06 + local * 0.08
+        : depth === 'mid'
+          ? 1.0 + local * 0.24
+          : 1.0 + local * 0.52;
+    const spread = depth === 'far' ? 0.5 : depth === 'mid' ? 1.3 : 3.2;
+    const drift = depth === 'far' ? -0.6 : depth === 'mid' ? 1.2 : 2.5;
     const x = pointer.x * spread;
     const y = pointer.y * spread * 0.7 - local * drift;
-    const nearOrigins = ['100% 0%', '0% 100%', '100% 0%', '0% 0%'];
-    const groundedOffset = depth === 'mid' && index === 0 ? 6.5 : 0;
-    const origin = depth === 'far' ? '50% 50%' : depth === 'mid' ? '50% 100%' : nearOrigins[index];
+    const nearOrigins = ['0% 100%', '0% 50%', '100% 100%', '0% 100%'];
+    const midOrigins = ['75% 100%', '25% 100%', '85% 60%', '25% 100%'];
+    const origin = depth === 'far' ? '50% 50%' : depth === 'mid' ? midOrigins[index] : nearOrigins[index];
     return {
-      transform: `translate3d(${x}%, ${y + groundedOffset}%, 0) scale(${scale})`,
+      transform: `translate3d(${x}%, ${y}%, 0) scale(${scale})`,
       transformOrigin: origin,
       willChange: screenshotMode.current || reducedMotion ? 'auto' : 'transform',
     };
   };
 
+  const coverCopyOpacity =
+    smoothstep(0.035, 0.1, progress) === 0 ? 1 : 1 - smoothstep(0.18, 0.24, progress);
+
   return (
     <>
-      {!coverReady && <div className="boot-screen" role="status"><RouteMark /><span>Warming the last lantern</span></div>}
-      <div className="experience" style={{ '--stage-opacity': stageOpacity } as CSSProperties}>
-        <div className="parallax-stage" aria-label="Illustrated journey through the Nocturne Tramway exhibition">
+      {!coverReady && (
+        <div className="boot-screen" role="status">
+          <CassowaryMark />
+          <span>Despertando la selva</span>
+        </div>
+      )}
+
+      <div className="experience">
+        <div className="parallax-stage" aria-label="Experiencia interactiva de selva tropical Cassowary">
           <div className="scene-stack">
             {chapters.map((chapter, index) => {
               const start = index / chapters.length;
               const end = (index + 1) / chapters.length;
-              const fadeIn = index === 0 ? 1 : smoothstep(start - 0.025, start + 0.045, progress);
-              const fadeOut = index === chapters.length - 1 ? 1 : 1 - smoothstep(end - 0.045, end + 0.025, progress);
+              const fadeIn = index === 0 ? 1 : smoothstep(start - 0.035, start + 0.045, progress);
+              const fadeOut =
+                index === chapters.length - 1 ? 1 : 1 - smoothstep(end - 0.045, end + 0.035, progress);
               const opacity = fadeIn * fadeOut;
               const cover = index === 0;
+              const visible = opacity > 0.002;
               return (
-                <div className={`parallax-scene ${cover ? 'is-cover' : ''}`} key={chapter.id} style={{ opacity, visibility: opacity > 0.002 ? 'visible' : 'hidden' }}>
-                  <img className="depth-plane plane-far" src={chapter.far} style={planeStyle('far', index)} alt="" fetchPriority={index === 0 ? 'high' : 'auto'} />
-                  <img className="depth-plane plane-mid" src={chapter.mid} style={planeStyle('mid', index)} alt="" />
-                  <img className="depth-plane plane-near" src={chapter.near} style={planeStyle('near', index)} alt="" />
+                <div
+                  className={`parallax-scene ${cover ? 'is-cover' : ''}`}
+                  key={chapter.id}
+                  style={{ opacity, visibility: visible ? 'visible' : 'hidden' }}
+                >
+                  <img
+                    className="depth-plane plane-far"
+                    src={chapter.far}
+                    style={planeStyle('far', index)}
+                    alt=""
+                    fetchPriority={index === 0 ? 'high' : 'auto'}
+                  />
+                  {cover && (
+                    <div
+                      className="cover-copy cover-sandwiched"
+                      style={{
+                        opacity: coverCopyOpacity,
+                        visibility: coverCopyOpacity > 0.002 ? 'visible' : 'hidden',
+                        pointerEvents: coverCopyOpacity > 0.002 ? 'auto' : 'none',
+                      }}
+                    >
+                      <span className="cover-kicker">{chapter.kicker}</span>
+                      <h1>
+                        {chapter.title.split('\n').map((line) => (
+                          <span key={line}>{line}</span>
+                        ))}
+                      </h1>
+                      <p className="cover-deck">{chapter.copy}</p>
+                      <button className="text-link cover-link" onClick={() => jumpToChapter(1)}>
+                        Explorar la selva <Arrow />
+                      </button>
+                    </div>
+                  )}
+                  <img
+                    className="depth-plane plane-mid"
+                    src={chapter.mid}
+                    style={planeStyle('mid', index)}
+                    alt=""
+                  />
+                  <div className="depth-plane plane-near" style={planeStyle('near', index)}>
+                    <NearFoliage variant={chapter.nearVariant} />
+                  </div>
                 </div>
               );
             })}
+            <TropicalBirdsOverlay activeChapter={activeChapterIndex} />
           </div>
 
           <div className="copy-overlay">
-            {chapters.map((chapter, index) => {
+            {chapters.slice(1).map((chapter, idx) => {
+              const index = idx + 1;
               const start = index / chapters.length;
               const end = (index + 1) / chapters.length;
-              const cover = index === 0;
-              const copyOpacity = cover
-                ? (smoothstep(0.035, 0.1, progress) === 0 ? 1 : 1 - smoothstep(0.2, 0.26, progress))
-                : smoothstep(start - 0.005, start + 0.055, progress) * (1 - smoothstep(end - 0.07, end, progress));
+              const fadeIn = smoothstep(start - 0.01, start + 0.05, progress);
+              const fadeOut = index === chapters.length - 1 ? 1 : 1 - smoothstep(end - 0.06, end, progress);
+              const copyOpacity = fadeIn * fadeOut;
               const visible = copyOpacity > 0.002;
-              if (cover) {
-                return (
-                  <div
-                    className="cover-copy"
-                    key={`copy-${chapter.id}`}
-                    style={{ opacity: copyOpacity, visibility: visible ? 'visible' : 'hidden', pointerEvents: visible ? 'auto' : 'none' }}
-                  >
-                    <span className="cover-kicker">{chapter.kicker}</span>
-                    <h1>{chapter.title.split('\n').map((line) => <span key={line}>{line}</span>)}</h1>
-                    <p className="cover-deck">A handmade night ride through old Hong Kong.</p>
-                    <button className="text-link cover-link" onClick={() => jumpToChapter(1)}>Take the first ride <Arrow /></button>
-                  </div>
-                );
-              }
               return (
                 <article
                   className={`chapter-copy chapter-copy-${chapter.align}`}
                   key={`copy-${chapter.id}`}
-                  style={{ opacity: copyOpacity, visibility: visible ? 'visible' : 'hidden', pointerEvents: visible ? 'auto' : 'none' }}
+                  style={{
+                    opacity: copyOpacity,
+                    visibility: visible ? 'visible' : 'hidden',
+                    pointerEvents: visible ? 'auto' : 'none',
+                  }}
                 >
-                  <span className="eyebrow"><i />{chapter.kicker}</span>
-                  <h2>{chapter.title.split('\n').map((line) => <span key={line}>{line}</span>)}</h2>
+                  <span className="eyebrow">
+                    <i />
+                    {chapter.kicker}
+                  </span>
+                  <h2>
+                    {chapter.title.split('\n').map((line) => (
+                      <span key={line}>{line}</span>
+                    ))}
+                  </h2>
                   <p>{chapter.copy}</p>
-                  {index === chapters.length - 1 && <button className="ticket-cta" onClick={jumpToDates}>Find your departure <Arrow /></button>}
+                  {index === chapters.length - 1 && (
+                    <button className="ticket-cta" onClick={openContact}>
+                      Iniciar proyecto <Arrow />
+                    </button>
+                  )}
                 </article>
               );
             })}
           </div>
 
-          <header className="site-header" style={{ opacity: smoothstep(0.018, 0.095, progress), visibility: progress > 0.04 || window.innerWidth <= 767 ? 'visible' : 'hidden', pointerEvents: progress > 0.04 || window.innerWidth <= 767 ? 'auto' : 'none' }}>
-            <a className="wordmark" href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' }); }} aria-label="The Nocturne Tramway, home">
-              <RouteMark /><span>NOCTURNE <em>TRAMWAY</em></span>
+          <header
+            className="site-header"
+            style={{
+              opacity: smoothstep(0.02, 0.09, progress),
+              visibility: progress > 0.04 ? 'visible' : 'hidden',
+              pointerEvents: progress > 0.04 ? 'auto' : 'none',
+            }}
+          >
+            <a
+              className="wordmark"
+              href="#top"
+              onClick={(event) => {
+                event.preventDefault();
+                jumpToChapter(0);
+              }}
+              aria-label="Cassowary, volver al inicio"
+            >
+              <CassowaryMark />
+              <span>
+                CASSOWARY <em>STUDIO</em>
+              </span>
             </a>
-            <nav aria-label="Main navigation">
-              <button onClick={() => jumpToChapter(0)}>The ride</button>
-              <button onClick={jumpToDates}>Dates & times</button>
-              <button className="header-reserve" onClick={() => openBooking()}><span>Reserve a seat</span><Arrow diagonal /></button>
+            <nav aria-label="Navegación principal">
+              {chapters.map((chapter, index) => (
+                <button
+                  key={chapter.id}
+                  className={activeChapterIndex === index ? 'is-active' : ''}
+                  onClick={() => jumpToChapter(index)}
+                >
+                  {chapter.navLabel}
+                </button>
+              ))}
+              <button className="header-reserve" onClick={openContact}>
+                <span>Hablemos</span>
+                <Arrow diagonal />
+              </button>
             </nav>
           </header>
 
-          <div className="chapter-indicator" style={{ opacity: smoothstep(0.02, 0.1, progress) }} aria-live="polite">
-            <span>0{Math.min(chapters.length, Math.floor(progress * chapters.length) + 1)}</span>
-            <span className="indicator-line"><i style={{ transform: `scaleX(${Math.max(0.03, progress)})` }} /></span>
+          <div
+            className="chapter-indicator"
+            style={{ opacity: smoothstep(0.02, 0.09, progress) }}
+            aria-live="polite"
+          >
+            <span>0{activeChapterIndex + 1}</span>
+            <span className="indicator-line">
+              <i style={{ transform: `scaleX(${Math.max(0.04, progress)})` }} />
+            </span>
             <span>0{chapters.length}</span>
           </div>
-          {progress < 0.045 && <button className="scroll-cue" onClick={() => jumpToChapter(1)} aria-label="Scroll to the next exhibition chapter"><span>SCROLL TO BOARD</span><i><b /></i></button>}
+
+          {progress < 0.045 && (
+            <button
+              className="scroll-cue"
+              onClick={() => jumpToChapter(1)}
+              aria-label="Desliza para explorar la selva"
+            >
+              <span>DESLIZA</span>
+              <i>
+                <b />
+              </i>
+            </button>
+          )}
         </div>
       </div>
 
-      <section className="mobile-chapters" aria-label="The exhibition story">
+      {/* Mobile tropical vertical experience */}
+      <section className="mobile-chapters" aria-label="Servicios de Cassowary">
         {chapters.slice(1).map((chapter, index) => (
-          <article className="mobile-story" key={chapter.id} style={{ backgroundImage: `linear-gradient(180deg, rgba(15,22,31,.08) 2%, rgba(15,22,31,.88) 100%), url("${chapter.far}")` }}>
-            <span className="eyebrow"><i />{chapter.kicker}</span>
-            <h2>{chapter.title.split('\n').map((line) => <span key={line}>{line}</span>)}</h2>
-            <p>{chapter.copy}</p>
-            {index === 2 && <button className="ticket-cta" onClick={jumpToDates}>Find your departure <Arrow /></button>}
+          <article
+            className="mobile-story"
+            key={chapter.id}
+            style={{
+              backgroundImage: `linear-gradient(180deg, rgba(6,20,18,.15) 0%, rgba(6,20,18,.9) 100%), url("${chapter.far}")`,
+            }}
+          >
+            <img className="mobile-mid-bird" src={chapter.mid} alt="" />
+            <div className="mobile-story-content">
+              <span className="eyebrow">
+                <i />
+                {chapter.kicker}
+              </span>
+              <h2>
+                {chapter.title.split('\n').map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </h2>
+              <p>{chapter.copy}</p>
+              {index === chapters.length - 2 && (
+                <button className="ticket-cta" onClick={openContact}>
+                  Iniciar proyecto <Arrow />
+                </button>
+              )}
+            </div>
           </article>
         ))}
       </section>
 
-      <div id="top" className="story-track" ref={storyRef} aria-label="Four chapters of the exhibition story">
-        {chapters.map((chapter) => <section className="story-beat" key={chapter.id} aria-label={chapter.title.replace('\n', ' ')} />)}
+      <div id="top" className="story-track" ref={storyRef} aria-label="Recorrido interactivo Cassowary">
+        {chapters.map((chapter) => (
+          <section className="story-beat" key={chapter.id} aria-label={chapter.title.replace('\n', ' ')} />
+        ))}
       </div>
 
-      <main className="ticket-world" id="dates">
-        <section className="date-section" aria-labelledby="dates-title">
-          <div className="date-intro">
-            <span className="paper-stamp"><RouteMark /> TICKET WINDOW · DECEMBER 2026</span>
-            <p className="date-overline">The lamps are lit from 7 pm</p>
-            <h2 id="dates-title">Choose your<br /><em>night ride.</em></h2>
-            <p className="date-description">A slow walk through hand-painted streets, old shop signs, and one last tram before the harbor wakes.</p>
-            <div className="visit-note"><span className="note-icon">✳</span><span><strong>Allow 60–75 minutes</strong><small>Small groups depart every half hour.</small></span></div>
-          </div>
-          <div className="date-browser">
-            <div className="date-browser-heading"><span>UPCOMING DEPARTURES</span><span>HONG KONG TIME (HKT)</span></div>
-            <div className="date-list">
-              {dates.map((date, index) => (
-                <article className="date-row" key={date.iso}>
-                  <button className="date-select" onClick={() => setSelectedDate(date)} aria-pressed={selectedDate.iso === date.iso}>
-                    <span className="date-number"><small>{date.weekday.slice(0, 3)}</small>{date.day}<i>DEC</i></span>
-                    <span className="date-details"><strong>{date.label}</strong><small>{date.note}</small></span>
-                    <span className={`availability ${!availabilityLoading && !availabilityError && remainingOnDate(date) === 0 ? 'is-sold-out' : ''}`}><i />{availabilityLoading ? 'Checking seats' : availabilityError ? 'Unavailable' : remainingOnDate(date) === 0 ? 'Fully booked' : `${remainingOnDate(date)} seats left`}</span>
-                  </button>
-                  <button className="date-book" onClick={() => openBooking(date)} aria-label={`Choose a timed entry for ${date.label}`}><Arrow diagonal /></button>
-                </article>
-              ))}
-            </div>
-            <div className="date-footnote">
-              <span>✦</span>
+      <dialog
+        className="contact-dialog"
+        ref={dialogRef}
+        onClose={() => {
+          setContactError('');
+          setContactRef(null);
+        }}
+        aria-labelledby="contact-title"
+      >
+        {!contactRef ? (
+          <form onSubmit={submitContact}>
+            <div className="dialog-topline">
               <span>
-                {bookingMode === 'preview'
-                  ? 'Preview schedule · Hong Kong time. Interactive bookings run in preview mode without writing to the shared template database.'
-                  : `Live remaining seats · Hong Kong time. Each request creates a ${holdMinutes}-minute reservation hold in the event database.`}
+                <CassowaryMark /> CASSOWARY · NUEVO PROYECTO
               </span>
+              <button
+                type="button"
+                className="dialog-close"
+                onClick={() => dialogRef.current?.close()}
+                aria-label="Cerrar ventana de contacto"
+              >
+                ×
+              </button>
             </div>
-          </div>
-        </section>
-
-        <section className="closing-note" aria-label="Exhibition information">
-          <span className="closing-route"><RouteMark /> LAST STOP</span>
-          <p>Some cities are best remembered<br />one glowing window at a time.</p>
-          <button onClick={() => openBooking()} className="closing-book">Save a place on the tram <Arrow /></button>
-          <footer><span>THE NOCTURNE TRAMWAY</span><span>AN IMAGINED EXHIBITION · HONG KONG</span><a href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: reducedMotion ? 'instant' : 'smooth' }); }}>Back to the beginning ↑</a></footer>
-        </section>
-      </main>
-
-      <dialog className="booking-dialog" ref={dialogRef} onClose={() => { setBookingComplete(false); setBookingError(''); }} aria-labelledby="booking-title">
-        {!bookingComplete ? (
-          <form onSubmit={confirmBooking}>
-            <div className="dialog-topline"><span><RouteMark /> TIMED ENTRY</span><button type="button" className="dialog-close" onClick={() => dialogRef.current?.close()} aria-label="Close reservation window">×</button></div>
-            <p className="dialog-eyebrow">Your little night out</p>
-            <h2 id="booking-title">Save a seat<br /><em>on the tram.</em></h2>
-            {bookingMode === 'preview' && (
-              <p className="preview-banner">Template preview mode: try the full timed-entry booking flow without storing personal data or changing shared seat counts.</p>
-            )}
-            <label className="field-label" htmlFor="entry-date">Choose a date</label>
-            <select id="entry-date" value={selectedDate.iso} onChange={(event) => setSelectedDate(dates.find((date) => date.iso === event.target.value) ?? dates[0])}>
-              {dates.map((date) => <option key={date.iso} value={date.iso} disabled={!availabilityLoading && !availabilityError && remainingOnDate(date) === 0}>{date.label} — {date.note}{!availabilityLoading && !availabilityError && remainingOnDate(date) === 0 ? ' · Fully booked' : ''}</option>)}
+            <h2 id="contact-title">
+              Da vida a tu<br />
+              <em>próximo proyecto.</em>
+            </h2>
+            <label className="field-label" htmlFor="contact-service">
+              ¿Qué construimos juntos?
+            </label>
+            <select
+              id="contact-service"
+              value={contactService}
+              onChange={(event) => setContactService(event.target.value)}
+            >
+              {SERVICES.map((service) => (
+                <option key={service} value={service}>
+                  {service}
+                </option>
+              ))}
             </select>
-            <fieldset className="time-fieldset">
-              <legend className="field-label">Entry time · HKT</legend>
-              <div className="time-grid">{times.map((time) => {
-                const remaining = slotRemaining(selectedDate.iso, time);
-                const disabled = availabilityLoading || availabilityError || remaining === null || remaining === 0;
-                const seatLabel = availabilityLoading ? 'CHECKING' : remaining === null ? 'UNAVAILABLE' : remaining === 0 ? 'SOLD OUT' : remaining <= 3 ? `${remaining} LEFT` : 'SEATS AVAILABLE';
-                return <label className={`time-option ${disabled ? 'is-disabled' : ''}`} key={time}><input type="radio" name="time" value={time} checked={selectedTime === time} disabled={disabled} onChange={() => setSelectedTime(time)} /><span>{time}<small>{seatLabel}</small></span></label>;
-              })}</div>
-            </fieldset>
-            <p className="availability-note" aria-live="polite">{availabilityLoading ? 'Checking live availability…' : availabilityError ? 'Live availability is unavailable right now. Please try again shortly.' : slotRemaining(selectedDate.iso, selectedTime) === 0 ? 'This departure is full. Choose another time.' : `${slotRemaining(selectedDate.iso, selectedTime)} seats remain at this departure · HKT`}</p>
-            <label className="field-label" htmlFor="party-size">Number of guests</label>
-            <div className="guest-stepper"><button type="button" aria-label="Remove one guest" onClick={() => setPartySize((n) => Math.max(1, n - 1))}>−</button><output id="party-size" aria-live="polite">{partySize} {partySize === 1 ? 'guest' : 'guests'}</output><button type="button" aria-label="Add one guest" disabled={partySize >= eventConfig.maxPartySize} onClick={() => setPartySize((n) => Math.min(eventConfig.maxPartySize, n + 1))}>+</button></div>
-            <label className="field-label" htmlFor="booking-name">Your name</label>
-            <input className="booking-input" id="booking-name" name="name" type="text" autoComplete="name" minLength={2} maxLength={100} required value={bookingName} onChange={(event) => setBookingName(event.target.value)} />
-            <label className="field-label" htmlFor="booking-email">Email address</label>
-            <input className="booking-input" id="booking-email" name="email" type="email" autoComplete="email" maxLength={254} required value={bookingEmail} onChange={(event) => setBookingEmail(event.target.value)} />
-            <label className="consent-check"><input type="checkbox" checked={privacyConsent} onChange={(event) => setPrivacyConsent(event.target.checked)} required /><span>I agree my contact details may be stored and used to manage this reservation. No marketing email will be sent.</span></label>
-            {bookingError && <p className="booking-error" role="alert">{bookingError}</p>}
-            <button className="confirm-button" type="submit" disabled={submitting || availabilityLoading || availabilityError || slotRemaining(selectedDate.iso, selectedTime) === null || (slotRemaining(selectedDate.iso, selectedTime) ?? 0) < partySize}>{submitting ? (bookingMode === 'preview' ? 'Generating preview…' : 'Verifying & holding…') : (bookingMode === 'preview' ? 'Preview reservation' : 'Hold reservation')} <Arrow /></button>
-            <p className="demo-disclaimer">
-              {bookingMode === 'preview'
-                ? 'Preview mode: no contact details are saved to the database. Remix owners can enable live MySQL holds in shared/event-config.json.'
-                : `Creates a ${holdMinutes}-minute database hold (up to ${eventConfig.maxActiveSeatsPerGuest ?? eventConfig.maxPartySize} active seats per guest). No payment or email confirmation is configured.`}
-            </p>
+
+            <label className="field-label" htmlFor="contact-name">
+              Tu nombre
+            </label>
+            <input
+              className="contact-input"
+              id="contact-name"
+              type="text"
+              required
+              minLength={2}
+              placeholder="Ej. Laura Méndez"
+              value={contactName}
+              onChange={(event) => setContactName(event.target.value)}
+            />
+
+            <label className="field-label" htmlFor="contact-email">
+              Correo electrónico
+            </label>
+            <input
+              className="contact-input"
+              id="contact-email"
+              type="email"
+              required
+              placeholder="tu@empresa.com"
+              value={contactEmail}
+              onChange={(event) => setContactEmail(event.target.value)}
+            />
+
+            <label className="field-label" htmlFor="contact-message">
+              Cuéntanos brevemente
+            </label>
+            <textarea
+              className="contact-textarea"
+              id="contact-message"
+              rows={3}
+              placeholder="Web 3D, automatización, tienda online o agente de IA..."
+              value={contactMessage}
+              onChange={(event) => setContactMessage(event.target.value)}
+            />
+
+            {contactError && (
+              <p className="contact-error" role="alert">
+                {contactError}
+              </p>
+            )}
+
+            <button className="confirm-button" type="submit" disabled={submitting}>
+              {submitting ? 'Enviando...' : 'Enviar solicitud'} <Arrow />
+            </button>
           </form>
         ) : (
           <div className="confirmation-view">
-            <button type="button" className="dialog-close" onClick={() => dialogRef.current?.close()} aria-label="Close confirmation">×</button>
-            <span className="confirmation-seal"><RouteMark /></span>
-            <p className="dialog-eyebrow">A place on the tram</p>
-            <h2 id="booking-title">
-              {booking?.previewOnly ? <>Preview pass<br /><em>ready to inspect.</em></> : <>Your seats<br /><em>are held.</em></>}
+            <button
+              type="button"
+              className="dialog-close"
+              onClick={() => dialogRef.current?.close()}
+              aria-label="Cerrar confirmación"
+            >
+              ×
+            </button>
+            <div className="confirmation-seal">
+              <CassowaryMark />
+            </div>
+            <h2 id="contact-title">
+              Mensaje<br />
+              <em>recibido.</em>
             </h2>
-            {booking && (
-              <div className="confirmation-ticket">
-                <span>{booking.previewOnly ? 'PREVIEW REFERENCE' : 'RESERVATION HOLD REFERENCE'}</span>
-                <strong>{booking.reference}</strong>
-                <small>{booking.date.label} · {booking.time} HKT</small>
-                <small>{booking.party} {booking.party === 1 ? 'guest' : 'guests'}</small>
-                {!booking.previewOnly && formatHoldExpiry(booking.expiresAt) && (
-                  <small>Held until {formatHoldExpiry(booking.expiresAt)} HKT</small>
-                )}
-              </div>
-            )}
+            <div className="confirmation-ticket">
+              <span>REFERENCIA DE PROYECTO</span>
+              <strong>{contactRef}</strong>
+              <small>{contactService}</small>
+            </div>
             <p className="confirmation-note">
-              {booking?.previewOnly
-                ? 'This template is running in safe preview mode, so no personal information was written to the database. Remix this project and switch bookingMode to "live" in shared/event-config.json to store real timed-entry holds.'
-                : `Keep this reference for your visit. Unconfirmed holds release automatically after ${holdMinutes} minutes. No payment or email confirmation is configured; the organizer should add admission confirmation and contact details before welcoming guests.`}
+              Gracias, {contactName}. Nuestro equipo revisará tu idea y te contactará muy pronto.
             </p>
-            <button className="confirm-button" onClick={() => dialogRef.current?.close()}>Back to the night <Arrow /></button>
+            <button className="confirm-button" onClick={() => dialogRef.current?.close()}>
+              Volver a la selva <Arrow />
+            </button>
           </div>
         )}
       </dialog>
