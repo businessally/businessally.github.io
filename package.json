@@ -9,7 +9,7 @@
     "start": "node server/index.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --experimental-strip-types --test tests/contact-mailto.test.mjs",
     "test:integration": "node --test tests/reservations.integration.test.mjs",
     "test:preview": "node --test tests/preview-mode.integration.test.mjs"
   },

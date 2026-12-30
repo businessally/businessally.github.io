@@ -1,6 +1,5 @@
 import express from 'express';
 import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import { createPool } from './database.mjs';
@@ -21,8 +20,6 @@ api.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
-api.use(express.json({ limit: '16kb', strict: true }));
-
 api.get('/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
@@ -30,30 +27,6 @@ api.get('/health', async (_req, res) => {
   } catch {
     res.json({ ok: true, db: 'standby' });
   }
-});
-
-api.post('/contact', (req, res) => {
-  const { name, email, service, message } = req.body ?? {};
-  const cleanName = typeof name === 'string' ? name.trim() : '';
-  const cleanEmail = typeof email === 'string' ? email.trim() : '';
-  const cleanService = typeof service === 'string' ? service.trim() : '';
-  const cleanMessage = typeof message === 'string' ? message.trim() : '';
-
-  if (cleanName.length < 2 || !cleanEmail.includes('@') || !cleanService) {
-    res.status(400).json({
-      ok: false,
-      message: 'Por favor, completa tu nombre, correo y el servicio de interés.',
-    });
-    return;
-  }
-
-  const reference = `CSW-${randomUUID().slice(0, 6).toUpperCase()}`;
-  res.status(200).json({
-    ok: true,
-    reference,
-    service: cleanService,
-    receivedLength: cleanMessage.length,
-  });
 });
 
 app.use('/api', api);

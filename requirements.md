@@ -15,5 +15,7 @@
 ## Interacción y accesibilidad
 - Navegación fluida por scroll entre 4 capítulos, parallax de puntero en escritorio, aves animadas en vuelo/movimiento sutil, y barra superior mínima transparente revelada tras la portada.
 - Modal `<dialog>` accesible para solicitar contacto o proyecto desde la cabecera o el capítulo final.
+- El formulario prepara un correo `mailto:` a `contact@cassowary.pro`, con asunto y plantilla que incluyen el servicio, el nombre, el correo y el mensaje escritos. El visitante debe revisar y enviar el borrador desde su propia aplicación; la web no afirmará que el correo ya se envió.
+- En la portada, kicker, descripción y llamada a la acción deben leerse por delante de las capas en escritorio amplio, mientras «Cassowary» conserva un solape visual controlado. Añadir overscan suficiente para ocultar bordes de capas al mover el puntero sin borrar la separación de profundidad.
 - La misma secuencia de cuatro escenas, capas y transiciones impulsadas por scroll debe funcionar en móvil, tablet y escritorio; adaptar encuadres, tipografía y controles al viewport sin reemplazarla por capítulos estáticos ni desactivar el parallax.
 - Soporte completo de `prefers-reduced-motion: reduce`, diseño responsive en todas las orientaciones y tamaños, y parámetros de verificación `?p=`, `?screenshot=1` y `?reducedMotion=1`.

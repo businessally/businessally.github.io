@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { buildContactMailto } from './contact-mailto';
 
 type Depth = 'far' | 'mid' | 'near';
 
@@ -235,9 +236,7 @@ export default function App() {
   const [contactEmail, setContactEmail] = useState('');
   const [contactService, setContactService] = useState(SERVICES[0]);
   const [contactMessage, setContactMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [contactError, setContactError] = useState('');
-  const [contactRef, setContactRef] = useState<string | null>(null);
+  const [contactDraft, setContactDraft] = useState<{ href: string; name: string; service: string } | null>(null);
 
   const forcedProgress = useRef<number | null>(null);
   const screenshotMode = useRef(false);
@@ -325,53 +324,35 @@ export default function App() {
   };
 
   const openContact = () => {
-    setContactError('');
-    setContactRef(null);
+    setContactDraft(null);
     dialogRef.current?.showModal();
   };
 
   const submitContact = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitting) return;
-    setSubmitting(true);
-    setContactError('');
-    void (async () => {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: contactName,
-          email: contactEmail,
-          service: contactService,
-          message: contactMessage,
-        }),
-      });
-      const payload = (await response.json().catch(() => ({}))) as {
-        ok?: boolean;
-        reference?: string;
-        message?: string;
-      };
-      if (!response.ok || !payload.ok || !payload.reference) {
-        throw new Error(payload.message ?? 'No pudimos enviar tu solicitud. Inténtalo de nuevo.');
-      }
-      setContactRef(payload.reference);
-    })()
-      .catch((error: unknown) => {
-        setContactError(error instanceof Error ? error.message : 'Error al enviar la solicitud.');
-      })
-      .finally(() => setSubmitting(false));
+    if (contactDraft) return;
+    const name = contactName.trim();
+    const href = buildContactMailto({
+      name,
+      email: contactEmail.trim(),
+      service: contactService,
+      message: contactMessage.trim(),
+    });
+    setContactDraft({ href, name, service: contactService });
+    window.location.href = href;
   };
 
   const activeChapterIndex = Math.min(chapters.length - 1, Math.floor(progress * chapters.length));
 
   const planeStyle = (depth: Depth, index: number): CSSProperties => {
     const local = clamp((progress - index / chapters.length) * chapters.length);
+    const finePointer = !reducedMotion && window.matchMedia('(pointer: fine)').matches;
     const scale =
       depth === 'far'
-        ? 1.06 + local * 0.08
+        ? (finePointer ? 1.12 : 1.06) + local * (finePointer ? 0.02 : 0.08)
         : depth === 'mid'
-          ? 1.0 + local * 0.24
-          : 1.0 + local * 0.52;
+          ? (finePointer ? 1.13 : 1.0) + local * (finePointer ? 0.15 : 0.24)
+          : (finePointer ? 1.28 : 1.0) + local * (finePointer ? 0.25 : 0.52);
     const spread = depth === 'far' ? 0.5 : depth === 'mid' ? 1.3 : 3.2;
     const drift = depth === 'far' ? -0.6 : depth === 'mid' ? 1.2 : 2.5;
     const x = pointer.x * spread;
@@ -589,12 +570,11 @@ export default function App() {
         className="contact-dialog"
         ref={dialogRef}
         onClose={() => {
-          setContactError('');
-          setContactRef(null);
+          setContactDraft(null);
         }}
         aria-labelledby="contact-title"
       >
-        {!contactRef ? (
+        {!contactDraft ? (
           <form onSubmit={submitContact}>
             <div className="dialog-topline">
               <span>
@@ -662,19 +642,14 @@ export default function App() {
               className="contact-textarea"
               id="contact-message"
               rows={3}
+              maxLength={1200}
               placeholder="Web 3D, automatización, tienda online o agente de IA..."
               value={contactMessage}
               onChange={(event) => setContactMessage(event.target.value)}
             />
 
-            {contactError && (
-              <p className="contact-error" role="alert">
-                {contactError}
-              </p>
-            )}
-
-            <button className="confirm-button" type="submit" disabled={submitting}>
-              {submitting ? 'Enviando...' : 'Enviar solicitud'} <Arrow />
+            <button className="confirm-button" type="submit">
+              Abrir borrador de correo <Arrow />
             </button>
           </form>
         ) : (
@@ -691,17 +666,20 @@ export default function App() {
               <CassowaryMark />
             </div>
             <h2 id="contact-title">
-              Mensaje<br />
-              <em>recibido.</em>
+              Borrador<br />
+              <em>preparado.</em>
             </h2>
             <div className="confirmation-ticket">
-              <span>REFERENCIA DE PROYECTO</span>
-              <strong>{contactRef}</strong>
-              <small>{contactService}</small>
+              <span>DESTINATARIO</span>
+              <strong>contact@cassowary.pro</strong>
+              <small>{contactDraft.service}</small>
             </div>
             <p className="confirmation-note">
-              Gracias, {contactName}. Nuestro equipo revisará tu idea y te contactará muy pronto.
+              Gracias, {contactDraft.name}. El mensaje está preparado en tu aplicación de correo; revísalo y pulsa «Enviar» para que recibamos tu solicitud.
             </p>
+            <a className="confirmation-mail-link" href={contactDraft.href}>
+              Si no se abrió, vuelve a abrir el borrador
+            </a>
             <button className="confirm-button" onClick={() => dialogRef.current?.close()}>
               Volver a la selva <Arrow />
             </button>
