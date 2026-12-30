@@ -346,6 +346,7 @@ export default function App() {
 
   const planeStyle = (depth: Depth, index: number): CSSProperties => {
     const local = clamp((progress - index / chapters.length) * chapters.length);
+    const wideDesktop = window.matchMedia('(min-width: 1200px)').matches;
     const finePointer = !reducedMotion && window.matchMedia('(pointer: fine)').matches;
     const scale =
       depth === 'far'
@@ -355,8 +356,11 @@ export default function App() {
           : (finePointer ? 1.28 : 1.0) + local * (finePointer ? 0.25 : 0.52);
     const spread = depth === 'far' ? 0.5 : depth === 'mid' ? 1.3 : 3.2;
     const drift = depth === 'far' ? -0.6 : depth === 'mid' ? 1.2 : 2.5;
+    const subjectDrop = wideDesktop && depth === 'mid'
+      ? index === 1 ? 6.5 : index === 2 ? 3 : 0
+      : 0;
     const x = pointer.x * spread;
-    const y = pointer.y * spread * 0.7 - local * drift;
+    const y = pointer.y * spread * 0.7 - local * drift + subjectDrop;
     const nearOrigins = ['0% 100%', '0% 50%', '100% 100%', '0% 100%'];
     const midOrigins = ['75% 100%', '25% 100%', '85% 60%', '25% 100%'];
     const focalX = ['54%', '73%', '63%', '27%'];
