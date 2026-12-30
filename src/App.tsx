@@ -20,10 +20,10 @@ const chapters: Chapter[] = [
     id: 'cassowary-hero',
     navLabel: 'Inicio',
     kicker: 'Agencia Digital · Selva & Código',
-    title: 'Cassowary\nDigital',
+    title: 'Cassowary',
     copy: 'Webs 3D, automatización e IA desde el trópico.',
-    far: '/manus-storage/public/s1-scene_658dde69.webp',
-    mid: '/manus-storage/public/s1-mid_cc6de856.webp',
+    far: '/manus-storage/public/s2-scene_188c7ffa.webp',
+    mid: '/manus-storage/public/s2-mid_f9826104.webp',
     align: 'left',
     nearVariant: 'cover',
     accent: '#1d63dc',
@@ -34,8 +34,8 @@ const chapters: Chapter[] = [
     kicker: '02 · Webs Corporativas & 3D',
     title: 'Profundidad\nque cautiva',
     copy: 'Creamos páginas web 3D para empresas que convierten cada visita en una experiencia viva.',
-    far: '/manus-storage/public/s2-scene_188c7ffa.webp',
-    mid: '/manus-storage/public/s2-mid_f9826104.webp',
+    far: '/manus-storage/public/s1-scene_658dde69.webp',
+    mid: '/manus-storage/public/s1-mid_cc6de856.webp',
     align: 'right',
     nearVariant: 'arch',
     accent: '#f2b949',
@@ -167,7 +167,7 @@ function NearFoliage({ variant }: { variant: Chapter['nearVariant'] }) {
 
 function TropicalBirdsOverlay({ activeChapter }: { activeChapter: number }) {
   return (
-    <div className="living-birds" aria-hidden="true">
+    <div className={`living-birds ${activeChapter === 0 ? 'is-cover' : ''}`} aria-hidden="true">
       {/* Scarlet & Gold Macaw gliding across the canopy */}
       <svg className="bird-actor bird-macaw" viewBox="0 0 140 90">
         <g className="wing-flap">
@@ -378,10 +378,12 @@ export default function App() {
     const y = pointer.y * spread * 0.7 - local * drift;
     const nearOrigins = ['0% 100%', '0% 50%', '100% 100%', '0% 100%'];
     const midOrigins = ['75% 100%', '25% 100%', '85% 60%', '25% 100%'];
+    const focalX = ['54%', '73%', '63%', '27%'];
     const origin = depth === 'far' ? '50% 50%' : depth === 'mid' ? midOrigins[index] : nearOrigins[index];
     return {
       transform: `translate3d(${x}%, ${y}%, 0) scale(${scale})`,
       transformOrigin: origin,
+      objectPosition: `${focalX[index]} 50%`,
       willChange: screenshotMode.current || reducedMotion ? 'auto' : 'transform',
     };
   };
@@ -500,6 +502,7 @@ export default function App() {
 
           <header
             className="site-header"
+            data-chapter={activeChapterIndex}
             style={{
               opacity: smoothstep(0.02, 0.09, progress),
               visibility: progress > 0.04 ? 'visible' : 'hidden',
@@ -564,43 +567,23 @@ export default function App() {
         </div>
       </div>
 
-      {/* Mobile tropical vertical experience */}
-      <section className="mobile-chapters" aria-label="Servicios de Cassowary">
-        {chapters.slice(1).map((chapter, index) => (
-          <article
-            className="mobile-story"
-            key={chapter.id}
-            style={{
-              backgroundImage: `linear-gradient(180deg, rgba(6,20,18,.15) 0%, rgba(6,20,18,.9) 100%), url("${chapter.far}")`,
-            }}
-          >
-            <img className="mobile-mid-bird" src={chapter.mid} alt="" />
-            <div className="mobile-story-content">
-              <span className="eyebrow">
-                <i />
-                {chapter.kicker}
-              </span>
-              <h2>
-                {chapter.title.split('\n').map((line) => (
-                  <span key={line}>{line}</span>
-                ))}
-              </h2>
-              <p>{chapter.copy}</p>
-              {index === chapters.length - 2 && (
-                <button className="ticket-cta" onClick={openContact}>
-                  Iniciar proyecto <Arrow />
-                </button>
-              )}
-            </div>
-          </article>
-        ))}
-      </section>
-
       <div id="top" className="story-track" ref={storyRef} aria-label="Recorrido interactivo Cassowary">
         {chapters.map((chapter) => (
           <section className="story-beat" key={chapter.id} aria-label={chapter.title.replace('\n', ' ')} />
         ))}
       </div>
+
+      <footer className="jungle-footer" id="footer">
+        <div className="footer-brand">
+          <CassowaryMark />
+          <span>CASSOWARY <em>STUDIO</em></span>
+        </div>
+        <p>Ideas digitales que echan raíces.</p>
+        <button className="footer-contact" onClick={openContact}>
+          Hablemos <Arrow diagonal />
+        </button>
+        <small>© {new Date().getFullYear()} Cassowary Studio · Desde el trópico</small>
+      </footer>
 
       <dialog
         className="contact-dialog"
