@@ -13,7 +13,7 @@
 4. **Agentes de IA y agentes telefónicos** conversacionales.
 
 ## Interacción y accesibilidad
-- Navegación fluida por scroll entre 4 capítulos, parallax de puntero en escritorio, aves animadas en vuelo/movimiento sutil, y barra superior mínima transparente revelada tras la portada.
+- Navegación fluida por scroll entre 4 capítulos, parallax de puntero en escritorio, aves animadas en vuelo/movimiento sutil, y barra superior mínima transparente revelada tras la portada; en la escena del casuario, la píldora de navegación se ubica a la izquierda para no taparle la cabeza.
 - Modal `<dialog>` accesible para solicitar contacto o proyecto desde la cabecera o el capítulo final.
 - El formulario prepara un correo `mailto:` a `contact@cassowary.pro`, con asunto y plantilla que incluyen el servicio, el nombre, el correo y el mensaje escritos. El visitante debe revisar y enviar el borrador desde su propia aplicación; la web no afirmará que el correo ya se envió.
 - En la portada, kicker, descripción y llamada a la acción deben leerse por delante de las capas en escritorio amplio, mientras «Cassowary» conserva un solape visual controlado. Añadir overscan suficiente para ocultar bordes de capas al mover el puntero sin borrar la separación de profundidad.

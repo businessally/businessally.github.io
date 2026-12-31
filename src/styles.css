@@ -457,6 +457,15 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   padding-left: 14px;
 }
 
+@media (min-width: 768px) {
+  .site-header[data-chapter='1'] nav {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    right: auto;
+  }
+}
+
 .chapter-indicator {
   position: absolute;
   z-index: 8;
