@@ -16,6 +16,8 @@ type Chapter = {
   accent: string;
 };
 
+const sceneAsset = (fileName: string) => `${import.meta.env.BASE_URL}assets/scenes/${fileName}`;
+
 const chapters: Chapter[] = [
   {
     id: 'cassowary-hero',
@@ -23,8 +25,8 @@ const chapters: Chapter[] = [
     kicker: 'Agencia Digital · Selva & Código',
     title: 'Cassowary',
     copy: 'Webs 3D, automatización e IA desde el trópico.',
-    far: '/manus-storage/public/s2-scene_188c7ffa.webp',
-    mid: '/manus-storage/public/s2-mid_f9826104.webp',
+    far: sceneAsset('s2-scene_188c7ffa.webp'),
+    mid: sceneAsset('s2-mid_f9826104.webp'),
     align: 'left',
     nearVariant: 'cover',
     accent: '#1d63dc',
@@ -35,8 +37,8 @@ const chapters: Chapter[] = [
     kicker: '02 · Webs Corporativas & 3D',
     title: 'Profundidad\nque cautiva',
     copy: 'Creamos páginas web 3D para empresas que convierten cada visita en una experiencia viva.',
-    far: '/manus-storage/public/s1-scene_658dde69.webp',
-    mid: '/manus-storage/public/s1-mid_cc6de856.webp',
+    far: sceneAsset('s1-scene_658dde69.webp'),
+    mid: sceneAsset('s1-mid_cc6de856.webp'),
     align: 'right',
     nearVariant: 'arch',
     accent: '#f2b949',
@@ -47,8 +49,8 @@ const chapters: Chapter[] = [
     kicker: '03 · Automatización & E-Commerce',
     title: 'Flujos\nsin fricción',
     copy: 'Automatizamos procesos empresariales y lanzamos tiendas online rápidas que escalan contigo.',
-    far: '/manus-storage/public/s3-scene_bd14f482.webp',
-    mid: '/manus-storage/public/s3-mid_9f1575bb.webp',
+    far: sceneAsset('s3-scene_bd14f482.webp'),
+    mid: sceneAsset('s3-mid_9f1575bb.webp'),
     align: 'left',
     nearVariant: 'right-fronds',
     accent: '#f05a42',
@@ -59,8 +61,8 @@ const chapters: Chapter[] = [
     kicker: '04 · Agentes de IA & Voz',
     title: 'Inteligencia\nque responde',
     copy: 'Agentes de IA y asistentes telefónicos 24/7 integrados en tu negocio.',
-    far: '/manus-storage/public/s4-scene_597d96ae.webp',
-    mid: '/manus-storage/public/s4-mid_ffe42869.webp',
+    far: sceneAsset('s4-scene_597d96ae.webp'),
+    mid: sceneAsset('s4-mid_ffe42869.webp'),
     align: 'right',
     nearVariant: 'nocturne',
     accent: '#2fd6b5',

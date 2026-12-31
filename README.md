@@ -1,36 +1,33 @@
-# The Nocturne Tramway
+# Cassowary — Estudio digital
 
-A hand-painted exhibition landing page with a database-backed timed-entry reservation flow. The schedule, booking mode, hold duration, quotas, and per-departure seat capacity are configurable for a remix in `shared/event-config.json`.
+Experiencia web de selva tropical para Cassowary, estudio de soluciones digitales. El sitio recorre cuatro escenas con parallax por capas, ilustración tropical, aves animadas y navegación adaptable; presenta webs 3D, automatización, tiendas online y agentes de IA.
 
-## Remix the event
+## Desarrollo y comprobaciones
 
-Before opening reservations for a real event, edit `shared/event-config.json`:
-
-- Set `"bookingMode": "live"` (the template ships in `"preview"` mode so public Marketplace preview visitors can try the booking dialog safely without writing to the shared template database).
-- Update the event name, timezone, event dates/labels, departure times, per-departure capacity, maximum party size, hold duration (`holdDurationMinutes`), and per-guest active seat quota (`maxActiveSeatsPerGuest`).
-- Replace the exhibition copy, images, dates, and venue/organizer details for your event.
-
-On server startup, the app applies additive migrations (`001_reservations`, `002_reservation_holds_and_quotas`) and synchronizes configured departure rows without modifying or deleting existing reservation records.
-
-## What reservations do
-
-- **Preview mode (`"bookingMode": "preview"`):** Serves clean configured availability and runs full server-side validation and burst rate limiting, returning a `DEMO-…` reference without inserting rows into MySQL.
-- **Live mode (`"bookingMode": "live"`):** Enforces a server-issued single-use cryptographic challenge (`/api/bookings/challenge`), bounded per-client IP burst throttling, transactional per-client and per-email active seat quotas across the event, transactional slot locking, retry idempotency, and automatic expiry of unconfirmed `pending_hold` reservations (`expires_at`). Guest contact details are never returned by any public API.
-
-The template does not take payment, send email confirmations, provide a guest-management dashboard, or define event-specific privacy/retention/legal terms. Add an organizer contact, admission/confirmation process, and an appropriate privacy notice before inviting real guests. Do not advertise the reference as a paid ticket.
-
-## Database and safe testing
-
-The managed database is shared by development and production. Avoid test bookings or destructive queries against the shared database. Run the isolated integration suites instead:
+Requisitos locales: Node.js 24 y pnpm 11.25.0 (versión fijada en `package.json`). Desde la raíz del repositorio:
 
 ```sh
-manus-webdev-test run --empty-db \
-  --setup "node server/migrate.mjs" \
-  --server "BOOKING_MODE=live pnpm dev" -- pnpm test:integration
-
-manus-webdev-test run --empty-db \
-  --setup "node server/migrate.mjs" \
-  --server "BOOKING_MODE=preview pnpm dev" -- pnpm test:preview
+pnpm install --frozen-lockfile
+pnpm test
+pnpm build
 ```
 
-The production container uses the committed Dockerfile; the app listens on `PORT` (default 3000) and reports readiness at `/api/health`.
+`pnpm build` ejecuta TypeScript y genera la versión estática en `dist/`. `pnpm preview` permite revisar ese build localmente. En local, Vite usa la raíz `/`; el workflow de Actions toma el nombre del repositorio y configura el prefijo de GitHub Pages (`/web/` para este repositorio).
+
+## Recursos incluidos
+
+Las ocho imágenes WebP de las cuatro escenas están versionadas en `public/assets/scenes/`. Las fuentes Cormorant Garamond y DM Sans se sirven desde el proyecto (archivos WOFF2 bajo `src/assets/fonts/`, con sus licencias OFL en `public/assets/fonts/`). Los iconos SVG/PNG están en `public/`. El cliente no depende de rutas de Manus Storage ni de Google Fonts para mostrar su experiencia.
+
+## GitHub Pages
+
+El repositorio contiene `.github/workflows/deploy-pages.yml`. El workflow solo se inicia manualmente (`workflow_dispatch`): subir commits a `main` no publica el sitio ni inicia un despliegue. **No se ha ejecutado este workflow ni se ha habilitado Pages como parte de esta preparación.**
+
+Cuando se decida publicar:
+
+1. En GitHub, abrir **Settings → Pages** y seleccionar **GitHub Actions** como fuente de build/deployment.
+2. Abrir **Actions → Deploy to GitHub Pages → Run workflow**, elegir `main` y confirmar la ejecución.
+3. El workflow instala pnpm, construye `dist/`, sube ese artefacto y lo despliega con las acciones oficiales de Pages. La URL de Pages aparecerá en el resultado de GitHub.
+
+El build está preparado para una URL de proyecto `https://<owner>.github.io/<repo>/`; no requiere dominio personalizado. La salida publicada es solamente el cliente estático. GitHub Pages no ejecuta `server/`, Express, MySQL ni `/api/health`. El formulario de contacto sí funciona en modo estático: construye un `mailto:` dirigido a `contact@cassowary.pro` para que el visitante lo envíe desde su propia aplicación de correo.
+
+**Visibilidad:** no se ha cambiado la privacidad del repositorio. En GitHub Free, Pages requiere un repositorio público; los planes que admiten Pages para repositorios privados pueden publicar un sitio accesible públicamente. Confirmar el plan y la visibilidad antes de ejecutar el workflow.
